@@ -323,8 +323,7 @@ function ProposalCard({
   return (
     <motion.div
       layout
-      className="rounded-2xl overflow-hidden"
-      style={{ background: "var(--panel-bg)", border: "1px solid var(--panel-border)" }}
+      className="glass-card overflow-hidden rounded-2xl"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease }}
@@ -609,8 +608,7 @@ export default function Governance() {
         {/* ── Stats strip ── */}
         <motion.div
           initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease, delay: 0.06 }}
-          className="rounded-xl border overflow-hidden mb-8"
-          style={{ background: "var(--panel-bg)", borderColor: "var(--panel-border)" }}
+          className="glass-card overflow-hidden mb-8"
         >
           <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0"
             style={{ borderColor: "var(--panel-divider)" }}>
@@ -643,7 +641,7 @@ export default function Governance() {
                   </span>
                 )}
               </h2>
-              <div className="flex gap-1 p-1 rounded-xl" style={{ background: "var(--panel-bg)", border: "1px solid var(--panel-border)" }}>
+              <div className="flex gap-1 p-1 rounded-xl glass-card">
                 {(["ALL", "ACTIVE", "PASSED", "FAILED"] as const).map(f => (
                   <button key={f} onClick={() => setFilter(f)}
                     className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide transition-all ${filter === f ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground"}`}>
@@ -676,8 +674,7 @@ export default function Governance() {
             {/* Guardians */}
             <motion.div
               initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease, delay: 0.12 }}
-              className="rounded-2xl overflow-hidden"
-              style={{ background: "var(--panel-bg)", border: "1px solid var(--panel-border)" }}
+              className="glass-card overflow-hidden rounded-2xl"
             >
               <div className="px-5 pt-5 pb-4 flex items-center gap-2" style={{ borderBottom: "1px solid var(--panel-divider)" }}>
                 <Users size={14} className="text-secondary" />
@@ -685,24 +682,22 @@ export default function Governance() {
               </div>
 
               {/* Term progress ring */}
-              <div className="px-5 py-4" style={{ borderBottom: "1px solid var(--panel-divider)" }}>
-                <div className="flex items-center gap-4 p-4 rounded-xl" style={{ background: "var(--input-bg)", border: "1px solid var(--panel-border)" }}>
-                  <div className="relative w-14 h-14 shrink-0">
-                    <svg className="w-full h-full -rotate-90" viewBox="0 0 56 56">
-                      <circle cx="28" cy="28" r="23" fill="none" stroke="currentColor" strokeOpacity="0.1" strokeWidth="4" />
-                      <circle cx="28" cy="28" r="23" fill="none" stroke="#6B7A3A" strokeWidth="4"
-                        strokeDasharray="144.5" strokeDashoffset="36" strokeLinecap="round" />
-                    </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="text-base font-black text-foreground leading-none">45</span>
-                      <span className="text-[8px] text-muted-foreground leading-none mt-0.5">days</span>
-                    </div>
+              <div className="px-5 py-4 flex items-center gap-4" style={{ borderBottom: "1px solid var(--panel-divider)" }}>
+                <div className="relative w-12 h-12 shrink-0">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 56 56">
+                    <circle cx="28" cy="28" r="23" fill="none" stroke="currentColor" strokeOpacity="0.1" strokeWidth="4" />
+                    <circle cx="28" cy="28" r="23" fill="none" stroke="#6B7A3A" strokeWidth="4"
+                      strokeDasharray="144.5" strokeDashoffset="36" strokeLinecap="round" />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="text-sm font-black text-foreground leading-none">45</span>
+                    <span className="text-[8px] text-muted-foreground leading-none mt-0.5">days</span>
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Term Remaining</p>
-                    <p className="text-xs text-muted-foreground">6-month cycle</p>
-                    <p className="text-xs font-bold text-secondary mt-1">75% complete</p>
-                  </div>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Term Remaining</p>
+                  <p className="text-xs text-muted-foreground">6-month cycle</p>
+                  <p className="text-xs font-bold text-secondary mt-1">75% complete</p>
                 </div>
               </div>
 
@@ -725,8 +720,7 @@ export default function Governance() {
             {/* Token Stats */}
             <motion.div
               initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, ease, delay: 0.18 }}
-              className="rounded-2xl overflow-hidden"
-              style={{ background: "var(--panel-bg)", border: "1px solid var(--panel-border)" }}
+              className="glass-card overflow-hidden rounded-2xl"
             >
               <div className="px-5 pt-5 pb-4 flex items-center gap-2" style={{ borderBottom: "1px solid var(--panel-divider)" }}>
                 <Coins size={14} className="text-primary" />
@@ -734,7 +728,7 @@ export default function Governance() {
               </div>
               <div className="px-5 py-4 space-y-4">
                 {/* Voting power */}
-                <div className="p-4 rounded-xl" style={{ background: "rgba(124,111,160,0.08)", border: "1px solid rgba(124,111,160,0.18)" }}>
+                <div className="pb-4 mb-1 border-b border-border/20">
                   <p className="text-[10px] font-bold text-primary uppercase tracking-wide mb-1">Your Voting Power</p>
                   <div className="text-2xl font-black text-foreground">
                     0 <span className="text-sm font-normal text-muted-foreground">Q5</span>
@@ -764,8 +758,7 @@ export default function Governance() {
             {Object.keys(voted).length > 0 && (
               <motion.div
                 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl overflow-hidden"
-                style={{ background: "var(--panel-bg)", border: "1px solid var(--panel-border)" }}
+                className="glass-card overflow-hidden rounded-2xl"
               >
                 <div className="px-5 pt-5 pb-4 flex items-center gap-2" style={{ borderBottom: "1px solid var(--panel-divider)" }}>
                   <CheckCircle2 size={14} className="text-emerald-500" />

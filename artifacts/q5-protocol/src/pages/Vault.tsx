@@ -568,11 +568,11 @@ export default function Vault() {
           </div>
 
           {/* Asset rows */}
-          <div className="space-y-2 flex-1">
+          <div className="flex-1 divide-y divide-border/20">
             {assetAllocation.map((asset) => (
               <div
                 key={asset.name}
-                className="flex items-center gap-3 p-3 rounded-xl border border-border/30 bg-muted/30 hover:bg-muted/50 transition-colors"
+                className="flex items-center gap-3 py-2.5 hover:bg-primary/3 transition-colors rounded-lg px-1"
                 data-testid={`row-asset-${asset.name.toLowerCase()}`}
               >
                 {/* Token logo */}
@@ -767,8 +767,8 @@ export default function Vault() {
                             </div>
 
                             {/* Contract + audit */}
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border/40">
+                            <div className="rounded-xl border border-border/20 overflow-hidden divide-y divide-border/20">
+                              <div className="flex items-center justify-between px-3 py-2.5">
                                 <div className="flex items-center gap-2">
                                   <Code2 size={13} className="text-muted-foreground" />
                                   <span className="text-xs text-muted-foreground">Contract</span>
@@ -789,8 +789,7 @@ export default function Vault() {
                                   )}
                                 </div>
                               </div>
-
-                              <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border/40">
+                              <div className="flex items-center justify-between px-3 py-2.5">
                                 <div className="flex items-center gap-2">
                                   <ShieldCheck size={13} className="text-muted-foreground" />
                                   <span className="text-xs text-muted-foreground">Audit</span>
@@ -804,8 +803,7 @@ export default function Vault() {
                                   {crate.auditFirm} <ExternalLink size={11} />
                                 </a>
                               </div>
-
-                              <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border/40">
+                              <div className="flex items-center justify-between px-3 py-2.5">
                                 <div className="flex items-center gap-2">
                                   <DollarSign size={13} className="text-muted-foreground" />
                                   <span className="text-xs text-muted-foreground">Performance Fee</span>

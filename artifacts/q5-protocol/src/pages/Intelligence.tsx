@@ -256,7 +256,7 @@ export default function Intelligence() {
 
       {/* Oracle Status Bar */}
       {(chainStats || chainTvl) && (
-        <div className="mb-4 rounded-xl border border-border/40 bg-muted/10 p-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="mb-4 glass-card p-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
           {chainStats && (
             <>
               <div className="flex items-center gap-2.5">
@@ -311,7 +311,7 @@ export default function Intelligence() {
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4">
 
         {/* Coin Selector */}
-        <div className="rounded-xl border border-border/40 overflow-hidden flex flex-col h-fit lg:h-[calc(100vh-200px)] lg:sticky lg:top-4 bg-muted/10">
+        <div className="glass-card overflow-hidden flex flex-col h-fit lg:h-[calc(100vh-200px)] lg:sticky lg:top-4">
           <div className="p-3 border-b border-border/30">
             <div className="flex items-center gap-2 bg-primary/5 border border-primary/12 rounded-xl px-3 py-2">
               <Search size={13} className="text-muted-foreground shrink-0" />
@@ -385,7 +385,7 @@ export default function Intelligence() {
           {selected ? (
             <>
               {/* Stats bar */}
-              <div className="rounded-xl border border-border/40 p-4 bg-muted/10">
+              <div className="glass-card p-4">
                 <div className="flex items-start justify-between gap-4 flex-wrap">
                   <div className="flex items-center gap-3">
                     <img src={selected.image} alt={selected.name} className="w-10 h-10 rounded-full" />
@@ -428,7 +428,7 @@ export default function Intelligence() {
               </div>
 
               {/* Chart */}
-              <div className="rounded-xl border border-border/40 p-4 bg-muted/10">
+              <div className="glass-card p-4">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     {isUp ? <TrendingUp size={15} className="text-emerald-400" /> : <TrendingDown size={15} className="text-red-400" />}
@@ -473,7 +473,7 @@ export default function Intelligence() {
               </div>
 
               {/* Oracle Analysis Panel */}
-              <div className="rounded-xl border border-border/40 overflow-hidden bg-muted/10">
+              <div className="glass-card overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border/30">
                   <div className="flex items-center gap-2">
                     <Shield size={14} className="text-primary" />
