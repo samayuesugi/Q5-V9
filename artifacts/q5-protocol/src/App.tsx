@@ -1,7 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Switch, Route, Router as WouterRouter, useLocation, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "framer-motion";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -42,13 +41,6 @@ const queryClient = new QueryClient({
   },
 });
 
-const easeOut = [0.22, 1, 0.36, 1] as [number, number, number, number];
-
-const pageVariants = {
-  initial: { opacity: 0, y: 12 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.2, ease: easeOut } },
-  exit:    { opacity: 0, y: -8, transition: { duration: 0.14, ease: easeOut } },
-};
 
 function PageSkeleton() {
   return (
@@ -85,31 +77,27 @@ function Router() {
       <BottomTabBar />
       <div className={hasSidebar ? "md:pl-56" : ""}>
         <div className={`min-h-screen ${hasSidebar ? "pt-[57px] md:pt-0 pb-20 md:pb-0" : "pt-20"}`}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={location} variants={pageVariants} initial="initial" animate="animate" exit="exit">
-              <ErrorBoundary>
-                <Suspense fallback={<PageSkeleton />}>
-                  <Switch>
-                    <Route path="/"           component={Landing} />
-                    <Route path="/wallet"     component={WalletPage} />
-                    <Route path="/vault">
-                      {() => <ProtectedRoute component={Vault} />}
-                    </Route>
-                    <Route path="/governance">
-                      {() => <ProtectedRoute component={Governance} />}
-                    </Route>
-                    <Route path="/bridge">
-                      {() => <ProtectedRoute component={BridgePage} />}
-                    </Route>
-                    <Route path="/intelligence">
-                      {() => <ProtectedRoute component={IntelligencePage} />}
-                    </Route>
-                    <Route component={NotFound} />
-                  </Switch>
-                </Suspense>
-              </ErrorBoundary>
-            </motion.div>
-          </AnimatePresence>
+            <ErrorBoundary>
+              <Suspense fallback={<PageSkeleton />}>
+                <Switch>
+                  <Route path="/"           component={Landing} />
+                  <Route path="/wallet"     component={WalletPage} />
+                  <Route path="/vault">
+                    {() => <ProtectedRoute component={Vault} />}
+                  </Route>
+                  <Route path="/governance">
+                    {() => <ProtectedRoute component={Governance} />}
+                  </Route>
+                  <Route path="/bridge">
+                    {() => <ProtectedRoute component={BridgePage} />}
+                  </Route>
+                  <Route path="/intelligence">
+                    {() => <ProtectedRoute component={IntelligencePage} />}
+                  </Route>
+                  <Route component={NotFound} />
+                </Switch>
+              </Suspense>
+            </ErrorBoundary>
         </div>
       </div>
     </>

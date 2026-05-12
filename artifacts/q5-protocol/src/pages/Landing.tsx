@@ -9,14 +9,12 @@ import {
   ArrowLeftRight, Shield, Star, Users, CheckCircle2,
   Layers, GitBranch, Cpu, BadgePercent,
 } from "lucide-react";
-import { TiltCard } from "@/components/TiltCard";
 import { useState, useEffect } from "react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { CONTRACTS, CHAIN_NAME } from "@/lib/contracts";
 
-// ── Animated counter ──────────────────────────────────────────────────────
 function Counter({ end, prefix = "", suffix = "", decimals = 0 }: {
   end: number; prefix?: string; suffix?: string; decimals?: number;
 }) {
@@ -35,7 +33,6 @@ function Counter({ end, prefix = "", suffix = "", decimals = 0 }: {
   return <span>{prefix}{decimals > 0 ? count.toFixed(decimals) : count.toLocaleString()}{suffix}</span>;
 }
 
-// ── FAQ data ──────────────────────────────────────────────────────────────
 const faqs = [
   { q: "What is Q5 Protocol?", a: "Q5 Protocol is a decentralized asset management platform built on Base Chain. It allows users to deposit crypto assets and have them managed by algorithmic strategies that automatically rebalance and optimize for yield." },
   { q: "How do I get started?", a: "Create a self-custodial wallet using the Q5 Wallet (no seed phrase — your key is encrypted locally), navigate to the Dashboard, deposit USDC, WETH, or cbBTC, and activate a Strategy Crate." },
@@ -50,15 +47,15 @@ const faqs = [
 function FAQItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="border border-primary/15 rounded-xl overflow-hidden transition-colors hover:border-primary/30">
-      <button className="w-full flex items-center justify-between p-4 text-left gap-4 hover:bg-primary/5 transition-colors" onClick={() => setOpen(!open)}>
+    <div className="border border-border/50 rounded-lg overflow-hidden">
+      <button className="w-full flex items-center justify-between p-4 text-left gap-4 hover:bg-muted/30 transition-colors" onClick={() => setOpen(!open)}>
         <span className="font-medium text-foreground text-sm">{q}</span>
         {open ? <ChevronUp size={15} className="text-primary shrink-0" /> : <ChevronDown size={15} className="text-muted-foreground shrink-0" />}
       </button>
       <AnimatePresence>
         {open && (
           <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.18 }} className="overflow-hidden">
-            <div className="px-4 pb-4 text-sm text-muted-foreground leading-relaxed border-t border-primary/10 pt-3">{a}</div>
+            <div className="px-4 pb-4 text-sm text-muted-foreground leading-relaxed border-t border-border/30 pt-3">{a}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -66,18 +63,17 @@ function FAQItem({ q, a }: { q: string; a: string }) {
   );
 }
 
-// ── Docs / FAQ modal ──────────────────────────────────────────────────────
 function DocsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [tab, setTab] = useState<"overview" | "contracts" | "faq">("overview");
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto glass-card border-primary/20">
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto border-border/50">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl font-bold">
             <BookOpen size={18} className="text-primary" /> Q5 Protocol — Docs & FAQ
           </DialogTitle>
         </DialogHeader>
-        <div className="flex gap-1 p-1 rounded-lg border border-primary/20 bg-muted/40 mt-1">
+        <div className="flex gap-1 p-1 rounded-lg border border-border/50 bg-muted/40 mt-1">
           {([
             { key: "overview", label: "Overview", icon: <Zap size={13} /> },
             { key: "contracts", label: "Contracts", icon: <Code2 size={13} /> },
@@ -111,7 +107,7 @@ function DocsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
                   { label: "Stable Yield Optimizer", risk: "Low", apy: "~8.2%", status: "SOON", color: "text-muted-foreground" },
                   { label: "Momentum Capture", risk: "High", apy: "~45%", status: "SOON", color: "text-muted-foreground" },
                 ].map((s) => (
-                  <div key={s.label} className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border/40 text-sm">
+                  <div key={s.label} className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border border-border/40 text-sm">
                     <div><div className="font-semibold text-foreground">{s.label}</div><div className="text-xs text-muted-foreground">Risk: {s.risk}</div></div>
                     <div className="text-right">
                       <div className="font-bold text-green-600 dark:text-green-400">{s.apy} APY</div>
@@ -129,7 +125,7 @@ function DocsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
                 ))}
               </div>
             </div>
-            <div className="p-4 rounded-xl bg-primary/5 border border-primary/15">
+            <div className="p-4 rounded-lg bg-muted/40 border border-border/40">
               <h3 className="font-bold text-sm mb-3 flex items-center gap-2"><Coins size={14} className="text-primary" /> Q5 Token</h3>
               <div className="grid grid-cols-2 gap-3">
                 {[{ label: "Total Supply", value: "100M Q5" }, { label: "Circulating", value: "25M Q5" }, { label: "Quorum Required", value: "4% of supply" }, { label: "Governance", value: "1 Q5 = 1 vote" }].map((item) => (
@@ -147,7 +143,7 @@ function DocsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
             </div>
             <div className="space-y-2">
               {Object.entries(CONTRACTS).map(([name, addr]) => (
-                <div key={name} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-xl bg-muted/40 border border-border/40">
+                <div key={name} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-4 rounded-lg bg-muted/40 border border-border/40">
                   <div><div className="font-semibold text-sm text-foreground">{name}</div><div className="font-mono text-xs text-muted-foreground mt-0.5">{addr}</div></div>
                   <a href={`https://sepolia.basescan.org/address/${addr}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-primary hover:underline shrink-0">BaseScan <ExternalLink size={11} /></a>
                 </div>
@@ -164,7 +160,6 @@ function DocsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-// ── Chain logos ───────────────────────────────────────────────────────────
 const CHAINS_SUPPORTED = [
   { name: "Base",       logo: "https://assets.coingecko.com/asset_platforms/images/131/small/base-network-logo.png",                        color: "#0052FF" },
   { name: "Ethereum",   logo: "https://assets.coingecko.com/coins/images/279/small/ethereum.png",                                            color: "#627EEA" },
@@ -187,7 +182,7 @@ const CHAINS_SUPPORTED = [
 function ChainBadge({ name, logo, color }: { name: string; logo: string; color: string }) {
   const [err, setErr] = useState(false);
   return (
-    <div className="flex items-center gap-2 px-3 py-2 rounded-xl border transition-all hover:scale-105"
+    <div className="flex items-center gap-2 px-3 py-2 rounded-lg border transition-colors hover:bg-muted/30"
       style={{ borderColor: color + "30", background: color + "0D" }}>
       {err
         ? <div className="w-5 h-5 rounded-full shrink-0" style={{ background: color }} />
@@ -197,12 +192,9 @@ function ChainBadge({ name, logo, color }: { name: string; logo: string; color: 
   );
 }
 
-// ── Main landing page ─────────────────────────────────────────────────────
 export default function Landing() {
   const [docsOpen, setDocsOpen] = useState(false);
   const [, navigate] = useLocation();
-
-  const easeOut = [0.22, 1, 0.36, 1] as [number, number, number, number];
 
   const FEATURES = [
     { icon: <Lock size={20} className="text-[#7C6FA0]" />, title: "Self-Custodial Wallet", desc: "Your private key is generated in-browser, encrypted with AES-256-GCM, and never leaves your device. PIN + biometric lock included." },
@@ -223,7 +215,6 @@ export default function Landing() {
       risk: "Medium-High",
       assets: ["USDC", "WETH", "cbBTC"],
       desc: "Exploits correlation breakdowns between crypto assets to capture momentum divergence. Auto-rebalances on 12-hour cycles.",
-      returns: "+$3,240",
       riskColor: "text-amber-500",
     },
     {
@@ -235,7 +226,6 @@ export default function Landing() {
       risk: "Low",
       assets: ["USDC", "USDT", "DAI"],
       desc: "Routes stablecoins across Aave, Compound, and Morpho to capture the highest available yield with minimal risk.",
-      returns: "+$820",
       riskColor: "text-green-500",
     },
     {
@@ -247,64 +237,56 @@ export default function Landing() {
       risk: "High",
       assets: ["ETH", "BTC", "SOL"],
       desc: "Follows short-term price momentum signals across top assets, entering and exiting positions within 4-hour windows.",
-      returns: "+$9,000",
       riskColor: "text-red-500",
     },
   ];
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center pb-10 px-4 sm:px-6">
+    <div className="flex flex-col items-center pb-10 px-4 sm:px-6">
 
       {/* ── HERO ─────────────────────────────────────────────────────── */}
       <section className="relative w-full max-w-5xl mx-auto flex flex-col items-center text-center mt-16 mb-24 px-4">
-        <motion.h1 initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.08, ease: easeOut }}
-          className="text-5xl sm:text-7xl md:text-8xl font-black mb-5 text-gradient tracking-tight leading-tight">
+        <h1 className="text-5xl sm:text-7xl md:text-8xl font-black mb-5 text-gradient tracking-tight leading-tight">
           Q5 Protocol
-        </motion.h1>
+        </h1>
 
-        <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.14, ease: easeOut }}
-          className="text-xl sm:text-2xl md:text-3xl font-bold mb-4 text-foreground">
+        <p className="text-xl sm:text-2xl md:text-3xl font-bold mb-4 text-foreground">
           Decentralized Asset Management on Base Chain
-        </motion.p>
+        </p>
 
-        <motion.p initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2, ease: easeOut }}
-          className="text-base sm:text-lg text-muted-foreground mb-10 max-w-2xl leading-relaxed">
+        <p className="text-base sm:text-lg text-muted-foreground mb-10 max-w-2xl leading-relaxed">
           Deposit crypto, activate an algorithmic strategy, and earn optimized yield — fully non-custodial, on-chain, and transparent. Your assets never leave your control.
-        </motion.p>
+        </p>
 
-        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.26, ease: easeOut }}
-          className="flex flex-col sm:flex-row gap-3 mb-16">
+        <div className="flex flex-col sm:flex-row gap-3 mb-16">
           <Link href="/wallet">
-            <Button size="lg" className="bg-primary text-white hover:bg-primary/90 glow-primary h-12 px-7 text-base rounded-xl gap-2" data-testid="button-launch-app">
+            <Button size="lg" className="bg-primary text-white hover:bg-primary/90 h-12 px-7 text-base rounded-xl gap-2" data-testid="button-launch-app">
               <Wallet size={17} /> Create Wallet & Start
             </Button>
           </Link>
           <Button size="lg" variant="outline"
-            className="h-12 px-7 text-base rounded-xl border-primary/40 hover:bg-primary/8 text-primary"
+            className="h-12 px-7 text-base rounded-xl border-border/60 hover:bg-muted/50 text-foreground"
             onClick={() => setDocsOpen(true)} data-testid="button-read-docs">
             <BookOpen size={16} className="mr-2" /> Read Docs
           </Button>
-        </motion.div>
+        </div>
 
         {/* Live stats */}
-        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.32, ease: easeOut }}
-          className="w-full max-w-3xl rounded-xl border overflow-hidden"
-          style={{ background: "rgba(124,111,160,0.05)", borderColor: "rgba(124,111,160,0.12)" }}>
-          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x"
-            style={{ borderColor: "rgba(124,111,160,0.1)" }}>
+        <div className="w-full max-w-3xl rounded-xl border border-border/50 overflow-hidden bg-muted/20">
+          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border/30">
             {[
               { label: "Total Value Locked", value: <Counter end={1420500} prefix="$" />, sub: "across all strategies", color: "text-primary" },
               { label: "Active Users", value: <Counter end={342} />, sub: "wallets connected", color: "text-foreground" },
               { label: "Best APY (Live)", value: <Counter end={24.5} suffix="%" decimals={1} />, sub: "Correlation & Decoupling", color: "text-green-600 dark:text-green-400" },
             ].map((stat) => (
-              <div key={stat.label} className="px-6 py-5 text-center" style={{ borderColor: "rgba(124,111,160,0.1)" }}>
+              <div key={stat.label} className="px-6 py-5 text-center">
                 <div className={`text-3xl font-black mb-1 ${stat.color}`}>{stat.value}</div>
                 <div className="text-[11px] font-bold text-muted-foreground/70 uppercase tracking-wider">{stat.label}</div>
                 <div className="text-xs text-muted-foreground mt-0.5">{stat.sub}</div>
               </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </section>
 
       {/* ── SUPPORTED CHAINS ─────────────────────────────────────────── */}
@@ -320,41 +302,32 @@ export default function Landing() {
 
       {/* ── FEATURES ─────────────────────────────────────────────────── */}
       <section className="w-full max-w-5xl mx-auto mb-24 px-4">
-        <div className="text-center mb-12">
+        <div className="text-center mb-10">
           <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">Everything you need</h2>
           <p className="text-muted-foreground max-w-xl mx-auto">A full DeFi suite in one platform — wallet, vault, bridge, and governance.</p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {FEATURES.map((f, i) => (
-            <motion.div key={f.title}
-              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ delay: i * 0.06, ease: easeOut, duration: 0.3 }}>
-              <TiltCard>
-                <div className="glass-card p-6 h-full flex flex-col gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-muted/50 border border-border/40 flex items-center justify-center shrink-0">
-                    {f.icon}
-                  </div>
-                  <h3 className="font-bold text-foreground">{f.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                </div>
-              </TiltCard>
-            </motion.div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {FEATURES.map((f) => (
+            <div key={f.title} className="border border-border/50 rounded-xl p-6 flex flex-col gap-3 bg-muted/10">
+              <div className="w-10 h-10 rounded-xl bg-muted/60 border border-border/40 flex items-center justify-center shrink-0">
+                {f.icon}
+              </div>
+              <h3 className="font-bold text-foreground">{f.title}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
+            </div>
           ))}
         </div>
       </section>
 
       {/* ── STRATEGIES ───────────────────────────────────────────────── */}
       <section className="w-full max-w-5xl mx-auto mb-24 px-4">
-        <div className="text-center mb-12">
+        <div className="text-center mb-10">
           <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">Strategy Crates</h2>
           <p className="text-muted-foreground max-w-xl mx-auto">Pre-built algorithmic strategies — pick one that matches your risk appetite.</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {STRATEGIES.map((s, i) => (
-            <motion.div key={s.name}
-              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ delay: i * 0.08, ease: easeOut, duration: 0.3 }}
-              className="glass-card p-5 flex flex-col gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {STRATEGIES.map((s) => (
+            <div key={s.name} className="border border-border/50 rounded-xl p-5 flex flex-col gap-4 bg-muted/10">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="font-bold text-foreground text-sm leading-snug">{s.name}</h3>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${s.tagBg} ${s.tagColor}`}>{s.tag}</span>
@@ -375,48 +348,42 @@ export default function Landing() {
                   <p className={`text-sm font-bold ${s.riskColor}`}>{s.risk}</p>
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </section>
 
       {/* ── HOW IT WORKS ─────────────────────────────────────────────── */}
       <section className="w-full max-w-5xl mx-auto mb-24 px-4">
-        <div className="text-center mb-12">
+        <div className="text-center mb-10">
           <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">How it works</h2>
           <p className="text-muted-foreground">Three steps to earning optimized on-chain yield.</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[
-            { icon: <Wallet className="h-7 w-7 text-primary" />, bg: "bg-primary/15 border-primary/30", step: "01", title: "Create Your Wallet", desc: "Generate a self-custodial wallet in seconds — no seed phrase, no extension needed. Your private key is encrypted locally with AES-256-GCM." },
-            { icon: <Layers className="h-7 w-7 text-[#7C6FA0]" />, bg: "bg-[#7C6FA0]/15 border-[#7C6FA0]/30", step: "02", title: "Deposit & Choose Strategy", desc: "Deposit USDC, WETH, or cbBTC and activate a Strategy Crate. Each strategy has a clear risk profile, fee model, and historical performance." },
-            { icon: <TrendingUp className="h-7 w-7 text-green-500" />, bg: "bg-green-500/15 border-green-500/30", step: "03", title: "Earn & Compound", desc: "Your assets are managed 24/7 by on-chain algorithms. Monitor live APY, portfolio value, and transaction history from your dashboard." },
-          ].map((step, i) => (
-            <motion.div key={step.title}
-              initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-              transition={{ delay: i * 0.1, ease: easeOut, duration: 0.3 }}>
-              <TiltCard>
-                <div className="glass-card p-7 flex flex-col items-center text-center gap-4">
-                  <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${step.bg}`}>{step.icon}</div>
-                  <div>
-                    <p className="text-xs font-black text-muted-foreground/50 mb-1">STEP {step.step}</p>
-                    <h3 className="text-lg font-bold text-foreground mb-2">{step.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
-                  </div>
-                </div>
-              </TiltCard>
-            </motion.div>
+            { icon: <Wallet className="h-7 w-7 text-primary" />, bg: "bg-primary/10 border-primary/20", step: "01", title: "Create Your Wallet", desc: "Generate a self-custodial wallet in seconds — no seed phrase, no extension needed. Your private key is encrypted locally with AES-256-GCM." },
+            { icon: <Layers className="h-7 w-7 text-[#7C6FA0]" />, bg: "bg-[#7C6FA0]/10 border-[#7C6FA0]/20", step: "02", title: "Deposit & Choose Strategy", desc: "Deposit USDC, WETH, or cbBTC and activate a Strategy Crate. Each strategy has a clear risk profile, fee model, and historical performance." },
+            { icon: <TrendingUp className="h-7 w-7 text-green-500" />, bg: "bg-green-500/10 border-green-500/20", step: "03", title: "Earn & Compound", desc: "Your assets are managed 24/7 by on-chain algorithms. Monitor live APY, portfolio value, and transaction history from your dashboard." },
+          ].map((step) => (
+            <div key={step.title} className="border border-border/50 rounded-xl p-7 flex flex-col items-center text-center gap-4 bg-muted/10">
+              <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${step.bg}`}>{step.icon}</div>
+              <div>
+                <p className="text-xs font-black text-muted-foreground/50 mb-1">STEP {step.step}</p>
+                <h3 className="text-lg font-bold text-foreground mb-2">{step.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
+              </div>
+            </div>
           ))}
         </div>
       </section>
 
       {/* ── SECURITY & TRUST ─────────────────────────────────────────── */}
       <section className="w-full max-w-5xl mx-auto mb-24 px-4">
-        <div className="glass-card p-8 sm:p-10">
+        <div className="border border-border/50 rounded-xl p-8 sm:p-10 bg-muted/10">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
             <div>
               <div className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
                   <ShieldCheck size={16} className="text-amber-500" />
                 </div>
                 <span className="text-xs font-bold text-amber-500 uppercase tracking-widest">Security & Trust</span>
@@ -444,8 +411,7 @@ export default function Landing() {
                 { label: "Audit status", value: "In Progress", sub: "by independent firm", icon: <ShieldCheck size={18} className="text-amber-500" /> },
                 { label: "Open source", value: "Yes", sub: "verified on-chain", icon: <GitBranch size={18} className="text-blue-500" /> },
               ].map((item) => (
-                <div key={item.label} className="rounded-xl p-4 text-center"
-                  style={{ background: "var(--panel-bg)", border: "1px solid var(--panel-border)" }}>
+                <div key={item.label} className="rounded-xl p-4 text-center border border-border/40 bg-muted/20">
                   <div className="flex justify-center mb-2">{item.icon}</div>
                   <div className="text-lg font-black text-foreground">{item.value}</div>
                   <div className="text-[11px] font-bold text-foreground/70 uppercase tracking-wide">{item.label}</div>
@@ -459,11 +425,10 @@ export default function Landing() {
 
       {/* ── TOKEN & GOVERNANCE ───────────────────────────────────────── */}
       <section className="w-full max-w-5xl mx-auto mb-24 px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Token */}
-          <div className="glass-card p-7">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="border border-border/50 rounded-xl p-7 bg-muted/10">
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center">
                 <Coins size={18} className="text-primary" />
               </div>
               <div>
@@ -478,7 +443,7 @@ export default function Landing() {
                 { label: "1 token =", value: "1 vote" },
                 { label: "Quorum", value: "4% of supply" },
               ].map((item) => (
-                <div key={item.label} className="rounded-xl px-3 py-2.5" style={{ background: "var(--panel-bg)", border: "1px solid var(--panel-border)" }}>
+                <div key={item.label} className="rounded-lg px-3 py-2.5 bg-muted/40 border border-border/30">
                   <p className="text-[10px] text-muted-foreground">{item.label}</p>
                   <p className="text-sm font-bold text-foreground">{item.value}</p>
                 </div>
@@ -486,10 +451,9 @@ export default function Landing() {
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">Hold Q5 to vote on protocol upgrades, fee changes, and Guardian elections. Long-term holders receive reduced performance fees.</p>
           </div>
-          {/* Governance */}
-          <div className="glass-card p-7">
+          <div className="border border-border/50 rounded-xl p-7 bg-muted/10">
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-xl bg-[#7C6FA0]/15 border border-[#7C6FA0]/30 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[#7C6FA0]/10 border border-[#7C6FA0]/20 flex items-center justify-center">
                 <Users size={18} className="text-[#7C6FA0]" />
               </div>
               <div>
@@ -529,16 +493,16 @@ export default function Landing() {
 
       {/* ── CTA ──────────────────────────────────────────────────────── */}
       <section className="w-full max-w-5xl mx-auto mb-20 px-4">
-        <div className="glass-card p-10 sm:p-14 text-center">
+        <div className="border border-border/50 rounded-xl p-10 sm:p-14 text-center bg-muted/10">
           <h2 className="text-3xl sm:text-4xl font-black text-foreground mb-3">Ready to start earning?</h2>
           <p className="text-muted-foreground mb-8 max-w-lg mx-auto">Create your self-custodial wallet in under 30 seconds. No seed phrase. No browser extension. Full control, always.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link href="/wallet">
-              <Button size="lg" className="bg-primary text-white hover:bg-primary/90 glow-primary h-12 px-8 text-base rounded-xl gap-2">
+              <Button size="lg" className="bg-primary text-white hover:bg-primary/90 h-12 px-8 text-base rounded-xl gap-2">
                 <Wallet size={17} /> Create Wallet — It's Free
               </Button>
             </Link>
-            <Button size="lg" variant="outline" className="h-12 px-8 text-base rounded-xl border-primary/40 hover:bg-primary/8 text-primary gap-2"
+            <Button size="lg" variant="outline" className="h-12 px-8 text-base rounded-xl border-border/60 hover:bg-muted/50 gap-2"
               onClick={() => setDocsOpen(true)}>
               <BookOpen size={16} /> Read the Docs
             </Button>
@@ -548,7 +512,7 @@ export default function Landing() {
       </section>
 
       {/* ── FOOTER ───────────────────────────────────────────────────── */}
-      <footer className="w-full max-w-5xl mx-auto border-t pt-10 pb-6 px-4" style={{ borderColor: "var(--panel-border)" }}>
+      <footer className="w-full max-w-5xl mx-auto border-t border-border/30 pt-10 pb-6 px-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 mb-8">
           <div>
             <div className="flex items-center gap-2 mb-3">
@@ -579,7 +543,7 @@ export default function Landing() {
             </div>
           </div>
         </div>
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-6" style={{ borderTop: "1px solid var(--panel-divider)" }}>
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-6 border-t border-border/20">
           <p className="text-xs text-muted-foreground">© 2026 Q5 Protocol. All rights reserved.</p>
           <div className="flex gap-4">
             <Link href="#" className="text-muted-foreground hover:text-primary transition-colors text-xs">Twitter</Link>
@@ -590,6 +554,6 @@ export default function Landing() {
       </footer>
 
       <DocsModal open={docsOpen} onClose={() => setDocsOpen(false)} />
-    </motion.div>
+    </div>
   );
 }

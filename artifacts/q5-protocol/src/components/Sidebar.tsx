@@ -1,5 +1,4 @@
 import { Link, useLocation } from "wouter";
-import { motion } from "framer-motion";
 import { Q5Logo } from "./Q5Logo";
 import {
   LayoutDashboard, Wallet, ArrowLeftRight, Vote, Sparkles,
@@ -34,11 +33,7 @@ export function Sidebar() {
     <>
       <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-56 z-40 flex-col border-r border-primary/15"
         style={{
-          background: theme === "dark"
-            ? "linear-gradient(180deg, rgba(14,11,26,0.97) 0%, rgba(10,8,20,0.99) 100%)"
-            : "rgba(250, 248, 255, 0.98)",
-          backdropFilter: "blur(24px)",
-          WebkitBackdropFilter: "blur(24px)",
+          background: theme === "dark" ? "#0d0b17" : "#f5f3fb",
         }}
       >
         {/* Logo */}
@@ -54,9 +49,7 @@ export function Sidebar() {
             const active = location === href;
             return (
               <Link key={href} href={href}>
-                <motion.div
-                  whileHover={{ x: 2 }}
-                  whileTap={{ scale: 0.97 }}
+                <div
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 cursor-pointer group
                     ${active
                       ? "bg-primary/15 text-primary"
@@ -66,7 +59,7 @@ export function Sidebar() {
                   <Icon size={16} className={active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"} />
                   {label}
                   {active && <ChevronRight size={12} className="ml-auto text-primary/50" />}
-                </motion.div>
+                </div>
               </Link>
             );
           })}
