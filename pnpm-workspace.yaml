@@ -40,6 +40,9 @@ packages:
   - lib/integrations/*
   - scripts
 
+# integrations-openai-ai-server is at lib/integrations-openai-ai-server
+# (already covered by lib/*)
+
 catalog:
   '@replit/vite-plugin-cartographer': ^0.5.1
   '@replit/vite-plugin-dev-banner': ^0.1.1

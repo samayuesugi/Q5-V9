@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Q5 Protocol"
+version = "1.0.0"
+id = "artifacts/q5-protocol"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21686
+
+[services.development]
+run = "pnpm --filter @workspace/q5-protocol run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/q5-protocol", "run", "build" ]
+publicDir = "artifacts/q5-protocol/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21686"
+BASE_PATH = "/"
