@@ -1,0 +1,21 @@
+kind = "api"
+previewPath = "/q5ai"
+title = "Q5 Intelligence Oracle"
+version = "1.0.0"
+id = "q5-intelligence"
+
+[[services]]
+localPort = 7100
+name = "Q5 Intelligence Oracle"
+paths = ["/q5ai"]
+
+[services.development]
+run = "uvicorn main:app --host 0.0.0.0 --port 7100 --reload"
+
+[services.production]
+
+[services.production.run]
+args = ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "7100"]
+
+[services.production.run.env]
+PORT = "7100"

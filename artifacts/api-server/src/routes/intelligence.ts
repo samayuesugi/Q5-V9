@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { buildSnapshot } from "../engine/oracle.js";
+import { buildReport, computeSignal } from "../engine/report.js";
+import { getBaseChainStats } from "../engine/chain.js";
+import { getChainTVL, getTopProtocols } from "../engine/defi.js";
 
 const router = Router();
 
@@ -7,9 +10,12 @@ const COINGECKO_BASE = "https://api.coingecko.com/api/v3";
 
 const cache = new Map<string, { data: unknown; ts: number }>();
 const TTL: Record<string, number> = {
-  coins:   60_000,
-  market:  60_000,
+  coins: 60_000,
+  market: 60_000,
   history: 120_000,
+  chain: 15_000,
+  tvl: 120_000,
+  protocols: 180_000,
 };
 
 function cacheGet(key: string, kind: keyof typeof TTL): unknown | null {
@@ -18,7 +24,6 @@ function cacheGet(key: string, kind: keyof typeof TTL): unknown | null {
   if (Date.now() - entry.ts > TTL[kind]) { cache.delete(key); return null; }
   return entry.data;
 }
-
 function cacheSet(key: string, data: unknown) {
   cache.set(key, { data, ts: Date.now() });
 }
@@ -26,20 +31,20 @@ function cacheSet(key: string, data: unknown) {
 async function cgFetch(path: string) {
   const res = await fetch(`${COINGECKO_BASE}${path}`, {
     headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(12000),
   });
-  if (!res.ok) throw new Error(`CoinGecko ${res.status}: ${res.statusText}`);
+  if (!res.ok) throw new Error(`CoinGecko ${res.status}`);
   return res.json();
 }
 
 router.get("/intelligence/coins", async (req, res) => {
-  const key = "coins";
-  const cached = cacheGet(key, "coins");
+  const cached = cacheGet("coins", "coins");
   if (cached) { res.json(cached); return; }
   try {
     const data = await cgFetch(
       "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=50&page=1&sparkline=false&price_change_percentage=1h,24h,7d"
     );
-    cacheSet(key, data);
+    cacheSet("coins", data);
     res.json(data);
   } catch (err) {
     req.log.error(err);
@@ -48,7 +53,7 @@ router.get("/intelligence/coins", async (req, res) => {
 });
 
 router.get("/intelligence/market/:id", async (req, res) => {
-  const key = `market:${req.params.id}`;
+  const key = `mkt:${req.params.id}`;
   const cached = cacheGet(key, "market");
   if (cached) { res.json(cached); return; }
   try {
@@ -65,7 +70,7 @@ router.get("/intelligence/market/:id", async (req, res) => {
 
 router.get("/intelligence/history/:id", async (req, res) => {
   const days = req.query.days ?? "30";
-  const key = `history:${req.params.id}:${days}`;
+  const key = `hist:${req.params.id}:${days}`;
   const cached = cacheGet(key, "history");
   if (cached) { res.json(cached); return; }
   try {
@@ -80,85 +85,79 @@ router.get("/intelligence/history/:id", async (req, res) => {
   }
 });
 
+router.get("/intelligence/chain-stats", async (req, res) => {
+  const cached = cacheGet("chain_stats", "chain");
+  if (cached) { res.json(cached); return; }
+  try {
+    const data = await getBaseChainStats();
+    cacheSet("chain_stats", data);
+    res.json(data);
+  } catch (err) {
+    req.log.error(err);
+    res.status(502).json({ error: "Base Chain RPC unavailable" });
+  }
+});
+
+router.get("/intelligence/defi-tvl", async (req, res) => {
+  const cachedTvl = cacheGet("base_tvl", "tvl");
+  const cachedProtocols = cacheGet("protocols", "protocols");
+  if (cachedTvl && cachedProtocols) {
+    res.json({ tvl: cachedTvl, protocols: cachedProtocols });
+    return;
+  }
+  try {
+    const [tvl, protocols] = await Promise.all([
+      getChainTVL("Base"),
+      getTopProtocols("Base", 6),
+    ]);
+    cacheSet("base_tvl", tvl);
+    cacheSet("protocols", protocols);
+    res.json({ tvl, protocols });
+  } catch (err) {
+    req.log.error(err);
+    res.status(502).json({ error: "DeFiLlama unavailable" });
+  }
+});
+
 router.post("/intelligence/analyze", async (req, res) => {
-  const { coin, marketData, history, question } = req.body as {
+  const { coin, coinId, marketData, history, question } = req.body as {
     coin: string;
+    coinId?: string;
     marketData: Record<string, unknown>;
-    history: { prices: [number, number][] };
+    history: { prices?: [number, number][]; total_volumes?: [number, number][] };
     question?: string;
   };
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
 
   try {
-    const prices = (history?.prices ?? []).slice(-30);
-    const pricePoints = prices
-      .map(([ts, p]: [number, number]) => {
-        const d = new Date(ts).toISOString().slice(0, 10);
-        return `${d}: $${p.toFixed(2)}`;
-      })
-      .join("\n");
-
-    const md = marketData as Record<string, unknown>;
-    const mkt = (md?.market_data ?? {}) as Record<string, unknown>;
-    const cur = (mkt?.current_price ?? {}) as Record<string, number>;
-    const high24 = (mkt?.high_24h ?? {}) as Record<string, number>;
-    const low24 = (mkt?.low_24h ?? {}) as Record<string, number>;
-    const ath = (mkt?.ath ?? {}) as Record<string, number>;
-    const athDate = (mkt?.ath_date ?? {}) as Record<string, string>;
-    const cap = (mkt?.market_cap ?? {}) as Record<string, number>;
-    const vol = (mkt?.total_volume ?? {}) as Record<string, number>;
-    const pct24 = (mkt?.price_change_percentage_24h ?? 0) as number;
-    const pct7 = (mkt?.price_change_percentage_7d ?? 0) as number;
-    const pct30 = (mkt?.price_change_percentage_30d ?? 0) as number;
-
-    const systemPrompt = `You are Q5 Intelligence — a professional DeFi and crypto market analyst built into the Q5 Protocol platform. 
-You analyze real-time and historical on-chain market data to provide traders and investors with actionable insights.
-Your tone is sharp, data-driven, and concise — like a Bloomberg terminal meets a quant analyst.
-Use markdown formatting with headers, bullet points, and bold for key numbers.
-Always ground your analysis in the actual data provided.`;
-
-    const userPrompt = `Analyze ${coin} with the following live market data:
-
-## Current Market Data
-- Price: $${cur.usd?.toFixed(4) ?? "N/A"}
-- 24h High: $${high24.usd?.toFixed(4) ?? "N/A"} | Low: $${low24.usd?.toFixed(4) ?? "N/A"}
-- 24h Change: ${pct24?.toFixed(2) ?? "N/A"}%
-- 7d Change: ${pct7?.toFixed(2) ?? "N/A"}%
-- 30d Change: ${pct30?.toFixed(2) ?? "N/A"}%
-- Market Cap: $${cap.usd ? (cap.usd / 1e9).toFixed(2) + "B" : "N/A"}
-- 24h Volume: $${vol.usd ? (vol.usd / 1e6).toFixed(0) + "M" : "N/A"}
-- All-Time High: $${ath.usd?.toFixed(4) ?? "N/A"} (reached ${athDate.usd?.slice(0, 10) ?? "N/A"})
-
-## 30-Day Price History (daily close)
-${pricePoints}
-
-${question ? `## User Question\n${question}` : "## Analysis Request\nProvide a full market intelligence report covering: current price action, key support/resistance levels from the 30-day history, notable events and what caused major price movements, trend analysis (bullish/bearish/neutral), and a short-term outlook."}`;
-
-    const stream = await openai.chat.completions.create({
-      model: "gpt-5.1",
-      max_completion_tokens: 8192,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-      stream: true,
+    const snap = await buildSnapshot({
+      coinId: coinId ?? coin.toLowerCase().replace(/\s+/g, "-"),
+      coinName: coin,
+      marketData,
+      history,
+      question: question || undefined,
     });
 
-    for await (const chunk of stream) {
-      const content = chunk.choices[0]?.delta?.content;
-      if (content) {
-        res.write(`data: ${JSON.stringify({ content })}\n\n`);
-      }
+    const report = buildReport(snap);
+    const words = report.split(" ");
+    const CHUNK = 4;
+    const DELAY = 16;
+
+    for (let i = 0; i < words.length; i += CHUNK) {
+      const chunk = words.slice(i, i + CHUNK).join(" ") + (i + CHUNK < words.length ? " " : "");
+      res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`);
+      await new Promise(resolve => setTimeout(resolve, DELAY));
     }
 
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     res.end();
   } catch (err) {
     req.log.error(err);
-    res.write(`data: ${JSON.stringify({ error: "Analysis failed" })}\n\n`);
+    res.write(`data: ${JSON.stringify({ error: "Oracle analysis failed" })}\n\n`);
     res.end();
   }
 });

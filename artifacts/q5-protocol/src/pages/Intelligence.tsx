@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
-import { Search, Sparkles, TrendingUp, TrendingDown, RefreshCw, Send, ChevronDown } from "lucide-react";
+import {
+  Search, Sparkles, TrendingUp, TrendingDown, RefreshCw, Send,
+  Activity, Layers, Shield, Database, Zap,
+} from "lucide-react";
 import { useTheme } from "@/lib/theme";
 
 const API = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -21,10 +24,20 @@ interface CoinMarket {
   total_volume: number;
 }
 
-interface HistoryPoint {
-  date: string;
-  price: number;
+interface HistoryPoint { date: string; price: number; }
+
+interface ChainStats {
+  blockNumber: number;
+  gasGwei: number;
+  txInLastBlock: number;
+  blockTimeMs: number;
+  congestion: "low" | "medium" | "high";
+  network: string;
+  usdcSupplyOnBase: number;
 }
+
+interface Protocol { name: string; category: string; tvl: number; change1d: number; change7d: number; }
+interface ChainTVL { tvl: number; change24hPct: number; change7dPct: number; change30dPct: number; }
 
 function fmt(n: number, decimals = 2) {
   if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
@@ -35,55 +48,15 @@ function fmt(n: number, decimals = 2) {
 
 function pct(n: number) {
   const pos = n >= 0;
-  return (
-    <span className={pos ? "text-emerald-400" : "text-red-400"}>
-      {pos ? "+" : ""}{n?.toFixed(2)}%
-    </span>
-  );
+  return <span className={pos ? "text-emerald-400" : "text-red-400"}>{pos ? "+" : ""}{n?.toFixed(2)}%</span>;
 }
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: Array<{ value: number }>;
-  label?: string;
-}
-
-function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
+function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string; }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-background/95 border border-primary/20 rounded-xl px-3 py-2 text-xs shadow-xl">
+    <div className="bg-background/95 border border-border/40 rounded-xl px-3 py-2 text-xs shadow-xl">
       <p className="text-muted-foreground mb-0.5">{label}</p>
       <p className="font-bold text-foreground">{fmt(payload[0].value)}</p>
-    </div>
-  );
-}
-
-function MarkdownContent({ text }: { text: string }) {
-  const lines = text.split("\n");
-  return (
-    <div className="space-y-1.5 text-sm">
-      {lines.map((line, i) => {
-        if (line.startsWith("## ")) {
-          return <h3 key={i} className="text-base font-bold text-foreground mt-4 mb-1 first:mt-0">{line.slice(3)}</h3>;
-        }
-        if (line.startsWith("# ")) {
-          return <h2 key={i} className="text-lg font-black text-foreground mt-4 mb-1 first:mt-0">{line.slice(2)}</h2>;
-        }
-        if (line.startsWith("- ") || line.startsWith("• ")) {
-          const content = line.slice(2);
-          return (
-            <div key={i} className="flex gap-2">
-              <span className="text-primary mt-0.5 shrink-0">·</span>
-              <span className="text-muted-foreground" dangerouslySetInnerHTML={{ __html: boldify(content) }} />
-            </div>
-          );
-        }
-        if (line.trim() === "") return <div key={i} className="h-1" />;
-        return (
-          <p key={i} className="text-muted-foreground leading-relaxed"
-            dangerouslySetInnerHTML={{ __html: boldify(line) }} />
-        );
-      })}
     </div>
   );
 }
@@ -94,13 +67,35 @@ function boldify(text: string) {
     .replace(/`(.+?)`/g, '<code class="text-primary font-mono text-xs bg-primary/10 px-1 rounded">$1</code>');
 }
 
+function MarkdownContent({ text }: { text: string }) {
+  return (
+    <div className="space-y-1.5 text-sm">
+      {text.split("\n").map((line, i) => {
+        if (line.startsWith("# ")) return <h2 key={i} className="text-lg font-black text-foreground mt-4 mb-1 first:mt-0">{line.slice(2)}</h2>;
+        if (line.startsWith("## ")) return <h3 key={i} className="text-base font-bold text-foreground mt-4 mb-1 first:mt-0">{line.slice(3)}</h3>;
+        if (line.startsWith("- ") || line.startsWith("• ")) {
+          return (
+            <div key={i} className="flex gap-2">
+              <span className="text-primary mt-0.5 shrink-0">·</span>
+              <span className="text-muted-foreground" dangerouslySetInnerHTML={{ __html: boldify(line.slice(2)) }} />
+            </div>
+          );
+        }
+        if (line.startsWith("---")) return <hr key={i} className="border-border/30 my-3" />;
+        if (line.trim() === "") return <div key={i} className="h-1" />;
+        return <p key={i} className="text-muted-foreground leading-relaxed" dangerouslySetInnerHTML={{ __html: boldify(line) }} />;
+      })}
+    </div>
+  );
+}
+
+function congestionColor(c?: string) {
+  return c === "low" ? "text-emerald-400" : c === "medium" ? "text-amber-400" : "text-red-400";
+}
+
 export default function Intelligence() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
-
-  const cardBg = isDark
-    ? "rgba(20,15,40,0.6)"
-    : "rgba(255,255,255,0.85)";
   const tickColor = isDark ? "#888" : "#999";
   const gridColor = isDark ? "rgba(124,111,160,0.08)" : "rgba(124,111,160,0.12)";
 
@@ -115,9 +110,11 @@ export default function Intelligence() {
   const [analysis, setAnalysis] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [question, setQuestion] = useState("");
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [chainStats, setChainStats] = useState<ChainStats | null>(null);
+  const [chainTvl, setChainTvl] = useState<ChainTVL | null>(null);
+  const [protocols, setProtocols] = useState<Protocol[]>([]);
   const analysisRef = useRef<HTMLDivElement>(null);
-  const rawHistory = useRef<{ prices: [number, number][] }>({ prices: [] });
+  const rawHistory = useRef<{ prices: [number, number][]; total_volumes?: [number, number][] }>({ prices: [] });
 
   useEffect(() => {
     fetch(`${API}/api/intelligence/coins`)
@@ -128,26 +125,36 @@ export default function Intelligence() {
         if (data.length > 0) selectCoin(data[0]);
       })
       .catch(() => setCoinsLoading(false));
+
+    fetch(`${API}/api/intelligence/chain-stats`)
+      .then(r => r.json())
+      .then((data: ChainStats) => setChainStats(data))
+      .catch(() => null);
+
+    fetch(`${API}/api/intelligence/defi-tvl`)
+      .then(r => r.json())
+      .then((data: { tvl: ChainTVL; protocols: Protocol[] }) => {
+        setChainTvl(data.tvl);
+        setProtocols(data.protocols ?? []);
+      })
+      .catch(() => null);
   }, []);
 
   const loadHistory = useCallback(async (coinId: string, days: number) => {
     const r = await fetch(`${API}/api/intelligence/history/${coinId}?days=${days}`);
-    const raw = await r.json() as { prices?: [number, number][] };
+    const raw = await r.json() as { prices?: [number, number][]; total_volumes?: [number, number][] };
     if (!raw?.prices?.length) return;
-    rawHistory.current = { prices: raw.prices };
-    setHistory(
-      raw.prices.map(([ts, p]: [number, number]) => ({
-        date: new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-        price: p,
-      }))
-    );
+    rawHistory.current = { prices: raw.prices, total_volumes: raw.total_volumes };
+    setHistory(raw.prices.map(([ts, p]: [number, number]) => ({
+      date: new Date(ts).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+      price: p,
+    })));
   }, []);
 
   const selectCoin = useCallback(async (coin: CoinMarket) => {
     setSelected(coin);
     setAnalysis("");
     setLoadingMarket(true);
-    setDropdownOpen(false);
     try {
       const [mkt] = await Promise.all([
         fetch(`${API}/api/intelligence/market/${coin.id}`).then(r => r.json()),
@@ -171,6 +178,7 @@ export default function Intelligence() {
 
     const body = JSON.stringify({
       coin: selected.name,
+      coinId: selected.id,
       marketData,
       history: rawHistory.current,
       question: q || undefined,
@@ -199,7 +207,7 @@ export default function Intelligence() {
             const json = JSON.parse(part.slice(6)) as { content?: string; done?: boolean; error?: string };
             if (json.content) setAnalysis(prev => prev + json.content);
             if (json.done || json.error) break;
-          } catch {}
+          } catch { /* ignore */ }
         }
       }
     } finally {
@@ -222,15 +230,14 @@ export default function Intelligence() {
   const priceMin = history.length ? Math.min(...history.map(h => h.price)) * 0.995 : 0;
   const priceMax = history.length ? Math.max(...history.map(h => h.price)) * 1.005 : 0;
   const priceChange = history.length >= 2
-    ? ((history[history.length - 1].price - history[0].price) / history[0].price) * 100
-    : 0;
+    ? ((history[history.length - 1].price - history[0].price) / history[0].price) * 100 : 0;
   const isUp = priceChange >= 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 pt-6 pb-24 md:pb-6">
 
       {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+      <div className="mb-6">
         <div className="flex items-center gap-3 mb-1">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
             style={{ background: "linear-gradient(135deg, #7C6FA0 0%, #5a4f80 100%)" }}>
@@ -240,19 +247,72 @@ export default function Intelligence() {
             <h1 className="text-2xl font-black text-foreground tracking-tight">
               Q5 <span className="text-gradient">Intelligence</span>
             </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">Real-time market data · AI-powered analysis · CoinGecko</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Base Chain Oracle · DeFiLlama TVL · CoinGecko · Custom TA Engine
+            </p>
           </div>
         </div>
-      </motion.div>
+      </div>
+
+      {/* Oracle Status Bar */}
+      {(chainStats || chainTvl) && (
+        <div className="mb-4 rounded-xl border border-border/40 bg-muted/10 p-3 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {chainStats && (
+            <>
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                  <Activity size={13} className="text-primary" />
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Base Block</p>
+                  <p className="text-xs font-bold text-foreground">#{chainStats.blockNumber.toLocaleString()}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                  <Zap size={13} className="text-amber-500" />
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Gas</p>
+                  <p className={`text-xs font-bold ${congestionColor(chainStats.congestion)}`}>
+                    {chainStats.gasGwei.toFixed(4)} Gwei
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
+          {chainTvl && (
+            <>
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0">
+                  <Database size={13} className="text-blue-500" />
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">Base TVL</p>
+                  <p className="text-xs font-bold text-foreground">{fmt(chainTvl.tvl)}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                  <Layers size={13} className="text-emerald-500" />
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">TVL 7d</p>
+                  <p className={`text-xs font-bold ${chainTvl.change7dPct >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                    {chainTvl.change7dPct >= 0 ? "+" : ""}{chainTvl.change7dPct.toFixed(2)}%
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4">
 
-        {/* ── Left: Coin Selector ── */}
-        <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0, transition: { delay: 0.05 } }}
-          className="rounded-2xl border border-primary/15 overflow-hidden flex flex-col h-fit lg:h-[calc(100vh-160px)] lg:sticky lg:top-4"
-          style={{ background: cardBg, backdropFilter: "blur(12px)" }}>
-
-          <div className="p-3 border-b border-primary/10">
+        {/* Coin Selector */}
+        <div className="rounded-xl border border-border/40 overflow-hidden flex flex-col h-fit lg:h-[calc(100vh-200px)] lg:sticky lg:top-4 bg-muted/10">
+          <div className="p-3 border-b border-border/30">
             <div className="flex items-center gap-2 bg-primary/5 border border-primary/12 rounded-xl px-3 py-2">
               <Search size={13} className="text-muted-foreground shrink-0" />
               <input
@@ -267,9 +327,7 @@ export default function Intelligence() {
           <div className="flex-1 overflow-y-auto">
             {coinsLoading ? (
               <div className="p-4 space-y-2">
-                {[...Array(8)].map((_, i) => (
-                  <div key={i} className="h-12 rounded-xl bg-muted/20 animate-pulse" />
-                ))}
+                {[...Array(8)].map((_, i) => <div key={i} className="h-12 rounded-xl bg-muted/20 animate-pulse" />)}
               </div>
             ) : (
               <div className="p-2 space-y-0.5">
@@ -282,9 +340,7 @@ export default function Intelligence() {
                         ${active ? "bg-primary/15 border border-primary/20" : "hover:bg-primary/6 border border-transparent"}`}>
                       <img src={coin.image} alt={coin.name} className="w-7 h-7 rounded-full shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-semibold truncate ${active ? "text-primary" : "text-foreground"}`}>
-                          {coin.name}
-                        </p>
+                        <p className={`text-sm font-semibold truncate ${active ? "text-primary" : "text-foreground"}`}>{coin.name}</p>
                         <p className="text-[10px] text-muted-foreground uppercase">{coin.symbol}</p>
                       </div>
                       <div className="text-right shrink-0">
@@ -299,18 +355,37 @@ export default function Intelligence() {
               </div>
             )}
           </div>
-        </motion.div>
 
-        {/* ── Right: Chart + Analysis ── */}
+          {/* Protocols panel */}
+          {protocols.length > 0 && (
+            <div className="border-t border-border/30 p-3">
+              <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">Top on Base</p>
+              <div className="space-y-1.5">
+                {protocols.slice(0, 4).map(p => (
+                  <div key={p.name} className="flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-semibold text-foreground/80">{p.name}</span>
+                      <span className="text-muted-foreground/50 ml-1 text-[10px]">{p.category}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-foreground/70 font-semibold">{fmt(p.tvl)}</span>
+                      <span className={`ml-1 text-[10px] ${(p.change1d ?? 0) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                        {(p.change1d ?? 0) >= 0 ? "▲" : "▼"}{Math.abs(p.change1d ?? 0).toFixed(1)}%
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Chart + Analysis */}
         <div className="space-y-4 min-w-0">
-
           {selected ? (
             <>
               {/* Stats bar */}
-              <motion.div key={selected.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl border border-primary/15 p-4"
-                style={{ background: cardBg, backdropFilter: "blur(12px)" }}>
-
+              <div className="rounded-xl border border-border/40 p-4 bg-muted/10">
                 <div className="flex items-start justify-between gap-4 flex-wrap">
                   <div className="flex items-center gap-3">
                     <img src={selected.image} alt={selected.name} className="w-10 h-10 rounded-full" />
@@ -331,18 +406,17 @@ export default function Intelligence() {
                       </div>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-3 flex-wrap">
                     <div className="text-right">
                       <p className="text-xs text-muted-foreground">Market Cap</p>
                       <p className="text-sm font-bold text-foreground">{fmt(selected.market_cap)}</p>
                     </div>
-                    <div className="w-px h-8 bg-border/40 mx-1" />
+                    <div className="w-px h-8 bg-border/30 mx-1" />
                     <div className="text-right">
                       <p className="text-xs text-muted-foreground">24h Volume</p>
                       <p className="text-sm font-bold text-foreground">{fmt(selected.total_volume)}</p>
                     </div>
-                    <div className="w-px h-8 bg-border/40 mx-1" />
+                    <div className="w-px h-8 bg-border/30 mx-1" />
                     <div className="text-right">
                       <p className="text-xs text-muted-foreground">{historyDays}d Change</p>
                       <p className={`text-sm font-bold ${isUp ? "text-emerald-400" : "text-red-400"}`}>
@@ -351,17 +425,13 @@ export default function Intelligence() {
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Chart */}
-              <div className="rounded-2xl border border-primary/15 p-4"
-                style={{ background: cardBg, backdropFilter: "blur(12px)" }}>
-
+              <div className="rounded-xl border border-border/40 p-4 bg-muted/10">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    {isUp
-                      ? <TrendingUp size={15} className="text-emerald-400" />
-                      : <TrendingDown size={15} className="text-red-400" />}
+                    {isUp ? <TrendingUp size={15} className="text-emerald-400" /> : <TrendingDown size={15} className="text-red-400" />}
                     <span className="text-sm font-semibold text-foreground">Price History</span>
                   </div>
                   <div className="flex items-center gap-1 bg-primary/6 border border-primary/12 rounded-xl p-1">
@@ -380,7 +450,7 @@ export default function Intelligence() {
                     <AreaChart data={history} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                       <defs>
                         <linearGradient id="priceGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%"  stopColor={isUp ? "#34d399" : "#f87171"} stopOpacity={0.25} />
+                          <stop offset="5%" stopColor={isUp ? "#34d399" : "#f87171"} stopOpacity={0.25} />
                           <stop offset="95%" stopColor={isUp ? "#34d399" : "#f87171"} stopOpacity={0} />
                         </linearGradient>
                       </defs>
@@ -402,14 +472,15 @@ export default function Intelligence() {
                 )}
               </div>
 
-              {/* AI Analysis */}
-              <div className="rounded-2xl border border-primary/15 overflow-hidden"
-                style={{ background: cardBg, backdropFilter: "blur(12px)" }}>
-
-                <div className="flex items-center justify-between px-4 py-3 border-b border-primary/10">
+              {/* Oracle Analysis Panel */}
+              <div className="rounded-xl border border-border/40 overflow-hidden bg-muted/10">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-border/30">
                   <div className="flex items-center gap-2">
-                    <Sparkles size={14} className="text-primary" />
-                    <span className="text-sm font-bold text-foreground">AI Intelligence</span>
+                    <Shield size={14} className="text-primary" />
+                    <span className="text-sm font-bold text-foreground">Oracle Analysis</span>
+                    <span className="text-[10px] text-muted-foreground/60 bg-muted/40 px-2 py-0.5 rounded-full border border-border/30">
+                      RSI · EMA · MACD · Base Chain · DeFiLlama
+                    </span>
                     {analyzing && (
                       <span className="text-[10px] text-primary bg-primary/10 px-2 py-0.5 rounded-full animate-pulse font-semibold">
                         Analyzing…
@@ -420,10 +491,8 @@ export default function Intelligence() {
                     disabled={analyzing || loadingMarket}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white transition-all disabled:opacity-40 hover:opacity-90 active:scale-95"
                     style={{ background: "linear-gradient(135deg, #7C6FA0 0%, #5a4f80 100%)" }}>
-                    {analyzing
-                      ? <RefreshCw size={12} className="animate-spin" />
-                      : <Sparkles size={12} />}
-                    {analysis ? "Re-analyze" : "Analyze"}
+                    {analyzing ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                    {analysis ? "Re-analyze" : "Run Oracle"}
                   </button>
                 </div>
 
@@ -436,13 +505,14 @@ export default function Intelligence() {
                     ) : !analyzing ? (
                       <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
                         className="flex flex-col items-center justify-center py-8 gap-3 text-center">
-                        <div className="w-12 h-12 rounded-2xl flex items-center justify-center"
-                          style={{ background: "rgba(124,111,160,0.12)", border: "1px solid rgba(124,111,160,0.2)" }}>
-                          <Sparkles size={20} className="text-primary/60" />
+                        <div className="w-12 h-12 rounded-2xl flex items-center justify-center border border-border/40 bg-muted/30">
+                          <Shield size={20} className="text-primary/60" />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-foreground">Ready to analyze {selected.name}</p>
-                          <p className="text-xs text-muted-foreground mt-1">Click Analyze for a full AI market report, or ask a specific question below</p>
+                          <p className="text-sm font-semibold text-foreground">Oracle ready for {selected.name}</p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Reads Base Chain RPC · DeFiLlama TVL · CoinGecko · Computes RSI, EMA, MACD, Bollinger Bands
+                          </p>
                         </div>
                       </motion.div>
                     ) : (
@@ -454,13 +524,12 @@ export default function Intelligence() {
                               style={{ animationDelay: `${i * 0.12}s` }} />
                           ))}
                         </div>
-                        <span className="text-sm text-muted-foreground">Q5 Intelligence is reading the markets…</span>
+                        <span className="text-sm text-muted-foreground">Oracle reading Base Chain + markets…</span>
                       </motion.div>
                     )}
                   </AnimatePresence>
                 </div>
 
-                {/* Ask a question */}
                 <div className="px-4 pb-4">
                   <div className="flex items-center gap-2 bg-primary/5 border border-primary/12 rounded-xl px-3 py-2">
                     <input
@@ -478,15 +547,15 @@ export default function Intelligence() {
                     </button>
                   </div>
 
-                  {/* Quick questions */}
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {[
-                      "What caused the biggest price drop?",
                       "Is it a good time to buy?",
                       "Key support & resistance levels?",
-                      "Compare to its all-time high",
+                      "What caused the biggest drop?",
+                      "Compare to ATH",
+                      "What's happening on Base Chain?",
                     ].map(q => (
-                      <button key={q} onClick={() => { setQuestion(q); }}
+                      <button key={q} onClick={() => setQuestion(q)}
                         className="text-[10px] px-2 py-1 rounded-lg bg-primary/6 border border-primary/12 text-muted-foreground hover:text-foreground hover:bg-primary/12 transition-all">
                         {q}
                       </button>
@@ -498,21 +567,11 @@ export default function Intelligence() {
           ) : (
             <div className="flex items-center justify-center h-64 text-muted-foreground">
               <div className="text-center">
-                <Sparkles size={32} className="mx-auto mb-3 text-primary/30" />
-                <p className="text-sm">Select a coin to begin analysis</p>
+                <Shield size={32} className="mx-auto mb-3 text-primary/30" />
+                <p className="text-sm">Select a coin to begin oracle analysis</p>
               </div>
             </div>
           )}
-
-          {/* Mobile coin selector dropdown */}
-          <div className="lg:hidden">
-            <button onClick={() => setDropdownOpen(!dropdownOpen)}
-              className="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-2xl border border-primary/15 text-sm font-semibold text-foreground"
-              style={{ background: cardBg }}>
-              <span>{selected ? `${selected.name} (${selected.symbol.toUpperCase()})` : "Select a coin"}</span>
-              <ChevronDown size={15} className={`transition-transform ${dropdownOpen ? "rotate-180" : ""}`} />
-            </button>
-          </div>
         </div>
       </div>
     </div>
